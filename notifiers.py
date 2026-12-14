@@ -199,6 +199,45 @@ class OpenClawCLI(BaseNotifier):
         return 0, (proc.stdout or "").strip()[:300]
 
 
+class PushPlusOpen:
+    """pushplus 开放接口：读取用户发给微信 ClawBot 的消息，实现双向对话。
+
+    需在 pushplus 个人中心「开发设置」里开启开放接口、配置 secretKey 并把本机公网 IP
+    加入安全 IP 列表。AccessKey 有效期约 2 小时，这里按 expiresIn 自动刷新。
+    """
+    BASE = "https://www.pushplus.plus/api"
+
+    def __init__(self, token, secret_key, timeout=20):
+        self.token = token
+        self.secret_key = secret_key
+        self.timeout = timeout
+        self.access_key = None
+        self.expire_at = 0
+
+    def _key(self):
+        if self.access_key and time.time() < self.expire_at - 120:
+            return self.access_key
+        _, body = _post(f"{self.BASE}/common/openApi/getAccessKey",
+                        {"token": self.token, "secretKey": self.secret_key},
+                        timeout=self.timeout)
+        data = json.loads(body)
+        if data.get("code") != 200:
+            raise RuntimeError(f"获取 AccessKey 失败：{data.get('msg')}")
+        self.access_key = data["data"]["accessKey"]
+        self.expire_at = time.time() + int(data["data"].get("expiresIn", 7200))
+        return self.access_key
+
+    def clawbot_messages(self):
+        """返回用户在微信 ClawBot 里发来的文字消息列表。"""
+        req = urllib.request.Request(f"{self.BASE}/open/clawBot/getMsg",
+                                     headers={"access-key": self._key(), **UA})
+        with urllib.request.urlopen(req, timeout=self.timeout) as r:
+            data = json.loads(r.read().decode("utf-8", "ignore"))
+        if data.get("code") != 200:
+            raise RuntimeError(f"读取 ClawBot 消息失败：{data.get('msg')}")
+        return [m.get("text", "") for m in (data.get("data") or []) if m.get("text")]
+
+
 class Bark(BaseNotifier):
     """Bark（iOS）：App 内获取设备 key。"""
     name = "bark"

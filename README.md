@@ -32,6 +32,46 @@ python mailwatch.py                 :: 常驻轮询（默认 60 秒）
 日志：`mailwatch.log`；状态：`state.json`（记录已处理到的 UID，避免重复提醒）。
 首次运行只记录基线，不推送历史邮件。
 
+## AI 分析与 ClawBot 对话
+
+`ai.py` 通过 OpenAI 兼容接口调用大模型，两处用到它：
+
+- **提醒摘要**：对 `ai.summary_levels` 指定级别（默认紧急、重要）的邮件生成三行摘要
+  （邮件在说什么 / 需要你做什么 / 关键时间），附在推送内容里。
+- **问答**：`python mailwatch.py --chat "最近有哪些报名邮件？"` 就最近邮件提问，
+  首次运行会先把最近 7 天的邮件载入 `state.json` 的 `recent` 字段作为上下文。
+
+配置示例：
+
+```json
+"ai": {
+  "enabled": true,
+  "base_url": "https://opencode.ai/zen/go/v1",
+  "api_key": "你的 API Key",
+  "model": "deepseek-v4.1-flash",
+  "session_id": "每个会话一个稳定的 UUID",
+  "session_header": "x-opencode-session"
+}
+```
+
+**请求头要求**：OpenCode Zen Go 网关要求每个请求带 `x-opencode-session` 头（每个会话一个
+稳定 ID，用于路由和 prompt 缓存），缺失会返回 `400 MissingSessionID`。头名和值都可以在
+配置里改，其他网关用 `headers` 字段追加自定义头即可。
+
+### 让 ClawBot 能对话
+
+`clawbot_chat.enabled` 打开后，程序每 20 秒调用 pushplus 开放接口
+`GET /api/open/clawBot/getMsg` 读取你在微信里发给 ClawBot 的消息，交给 AI 结合最近邮件
+回答，再用 `pushplus_clawbot` 渠道推回去。
+
+前置条件（在 pushplus 个人中心 → 开发设置）：
+
+1. 开启「开放接口」；
+2. 记下 SecretKey，填到 `clawbot_chat.secret_key`；
+3. 把本机公网 IP 加进「安全 IP 地址」（家里宽带 IP 变了要重新加）。
+
+AccessKey 有效期约 2 小时，程序按返回的 `expiresIn` 自动刷新。
+
 ## 分析规则
 
 - 分类关键词见 `analyzer.py` 的 `RULES`：报名 / 截止（权重 3）、学业 / 验证码（权重 2）、
