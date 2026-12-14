@@ -1,0 +1,29 @@
+{
+  "mail": {
+    "address": "your-account@example.edu.cn",
+    "password": "在此填写客户端专用密码",
+    "imap_host": "imap.example.edu.cn",
+    "imap_port": 993,
+    "smtp_host": "smtp.example.edu.cn",
+    "smtp_port": 465,
+    "mailbox": "INBOX"
+  },
+  "poll_interval": 60,
+  "watch": {
+    "min_level": 2,
+    "categories": ["报名", "截止", "学业", "验证码"],
+    "ignore_senders": []
+  },
+  "notify": {
+    "pushplus": { "enabled": false, "token": "", "channel": "wechat", "template": "txt" },
+    "pushplus_clawbot": { "enabled": false, "token": "", "channel": "clawbot", "template": "txt", "levels": ["紧急"] },
+    "pushplus_qq": { "enabled": false, "token": "", "channel": "qq", "template": "txt" },
+    "wecom": { "enabled": false, "webhook": "" },
+    "serverchan": { "enabled": false, "sendkey": "" },
+    "openclaw": { "enabled": false, "command": "openclaw", "channel": "openclaw-weixin", "target": "", "account": "" },
+    "qq_onebot": { "enabled": false, "base_url": "http://127.0.0.1:3000", "user_id": 0, "group_id": 0, "access_token": "" },
+    "email": { "enabled": false, "to": [] },
+    "bark": { "enabled": false, "key": "" },
+    "webhook": { "enabled": false, "url": "", "headers": {} }
+  }
+}
